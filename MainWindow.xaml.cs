@@ -21,6 +21,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using IndigoMovieManager.Services.WpfSkin;
@@ -136,6 +137,14 @@ namespace IndigoMovieManager
         private CancellationTokenSource _searchIncrementalDebounceCts;
         private bool _searchOverlayPushed;
 
+        public static readonly RoutedUICommand OpenParentFolderCommand = new(
+            "親フォルダを開く",
+            nameof(OpenParentFolderCommand),
+            typeof(MainWindow));
+
+        private ForegroundFunctionKeyHook _functionKeyHook;
+        private long _lastOpenParentFolderTick;
+
         public MainWindow()
         {
             MainVM = new MainWindowViewModel(); // ← 追加
@@ -145,6 +154,15 @@ namespace IndigoMovieManager
             recentFiles.Clear();
 
             InitializeComponent();
+
+            CommandBindings.Add(new CommandBinding(
+                OpenParentFolderCommand,
+                (_, e) =>
+                {
+                    RequestOpenParentFolder();
+                    e.Handled = true;
+                }));
+            InputBindings.Add(new KeyBinding(OpenParentFolderCommand, new KeyGesture(Key.F12)));
 
             AppThemeService.ApplyDockTheme(uxDockingManager);
             AppThemeService.ApplyHeaderZone(HeaderZone);
@@ -850,6 +868,9 @@ namespace IndigoMovieManager
                     return;
                 }
             }
+
+            _functionKeyHook?.Dispose();
+            _functionKeyHook = null;
 
             try
             {
@@ -2250,17 +2271,69 @@ namespace IndigoMovieManager
 
         private void OpenParentFolder_Click(object sender, RoutedEventArgs e)
         {
-            if (!IsMovieListActive) { return; }
+            RequestOpenParentFolder();
+        }
 
-            MovieRecords mv = GetSelectedMovie();
-            if (mv == null) { return; }
-
-            if (Path.Exists(mv.Movie_Path))
+        private void RequestOpenParentFolder()
+        {
+            long now = Environment.TickCount64;
+            if (now - _lastOpenParentFolderTick < 400)
             {
-                if (Path.Exists(mv.Dir))
+                return;
+            }
+
+            _lastOpenParentFolderTick = now;
+            OpenSelectedParentFolder();
+        }
+
+        private void OpenSelectedParentFolder()
+        {
+            if (!IsMovieListActive)
+            {
+                return;
+            }
+
+            MovieRecords mv = GetSelectedMovie()
+                ?? viewExtDetail?.DataContext as MovieRecords;
+            if (mv == null)
+            {
+                return;
+            }
+
+            TryOpenParentFolder(mv.Movie_Path, mv.Dir);
+        }
+
+        private static void TryOpenParentFolder(string moviePath, string dirHint)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(moviePath) && Path.Exists(moviePath))
                 {
-                    Process.Start("explorer.exe", $"/select,{mv.Movie_Path}");
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "explorer.exe",
+                        Arguments = $"/select,\"{moviePath}\"",
+                        UseShellExecute = true,
+                    });
+                    return;
                 }
+
+                string dir = !string.IsNullOrWhiteSpace(dirHint)
+                    ? dirHint
+                    : Path.GetDirectoryName(moviePath);
+                if (!string.IsNullOrWhiteSpace(dir) && Path.Exists(dir))
+                {
+                    Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "explorer.exe",
+                        Arguments = $"\"{dir}\"",
+                        UseShellExecute = true,
+                    });
+                }
+            }
+            catch
+            {
+                // リンク失敗は無視（存在しないパス等）
             }
         }
 
@@ -2408,17 +2481,10 @@ namespace IndigoMovieManager
                 return;
             }
 
-            //リネーム。
-            var checkFileName = mv.Movie_Body;
-            var newFilePath = dt.Movie_Body;
-            var checkExt = mv.Ext;
-            var newExt = dt.Ext;
-
             //実態ファイルのリネームと新旧ファイルパス作成
             FileInfo mvFile = new(mv.Movie_Path);
-            var destMoveFile = mv.Movie_Path.Replace(checkFileName, newFilePath, StringComparison.CurrentCultureIgnoreCase);
+            var destMoveFile = MovieRenameService.BuildRenamedMoviePath(mv.Movie_Path, dt.Movie_Body, dt.Ext);
             var destFolder = Path.GetDirectoryName(destMoveFile);
-            destMoveFile = destMoveFile.Replace(checkExt, newExt, StringComparison.OrdinalIgnoreCase);
             try
             {
                 mvFile.MoveTo(destMoveFile, true);
@@ -3598,8 +3664,30 @@ namespace IndigoMovieManager
             if (_isApplyingSearchKeyword) { return; }
         }
 
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            _functionKeyHook?.Dispose();
+            _functionKeyHook = new ForegroundFunctionKeyHook(hwnd, Dispatcher, RequestOpenParentFolder);
+        }
+
         private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (e.Key == Key.F5 && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                ReloadButton_Click(ReloadButton, e);
+                e.Handled = true;
+                return;
+            }
+
+            if (SkinListIme.GetEffectiveKey(e) == Key.F12 && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                RequestOpenParentFolder();
+                e.Handled = true;
+                return;
+            }
+
             if (e.Key == Key.E
                 && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control
                 && (Keyboard.Modifiers & ModifierKeys.Alt) == 0)
@@ -4547,6 +4635,20 @@ namespace IndigoMovieManager
                     PlayMovie_Click(sender, e); break;
                 case Key.F6:                            //タグ編集
                     TagEdit_Click(sender, e); break;
+                case Key.A:                             //タグ追加（右クリック「タグ追加」と同じ）
+                    if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0)
+                    {
+                        return;
+                    }
+
+                    if (GetSelectedMovie() == null)
+                    {
+                        return;
+                    }
+
+                    TagAdd_Click(sender, e);
+                    e.Handled = true;
+                    break;
                 case Key.C:                             //タグのコピー（Ctrl/Alt 併用時は OS 側に任せる）
                     if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0)
                     {
@@ -4576,7 +4678,8 @@ namespace IndigoMovieManager
                     RenameFile_Click(sender, e);
                     break;
                 case Key.F12:                           //親フォルダ
-                    OpenParentFolder_Click(sender, e);
+                    RequestOpenParentFolder();
+                    e.Handled = true;
                     break;
                 case Key.P:                             //プロパティ
                     break;
@@ -5019,6 +5122,8 @@ namespace IndigoMovieManager
         void IMainWindowActions.RequestDetailThumbnailRecreate() => RequestDetailThumbnailRecreate();
 
         void IMainWindowActions.OpenMetadataEdit() => OpenMetadataEdit();
+
+        void IMainWindowActions.OpenParentFolder() => RequestOpenParentFolder();
 
         void IMainWindowActions.RefreshActiveList(SkinEngine engine) =>
             TabListRefreshHelper.RefreshActiveList(engine, this);

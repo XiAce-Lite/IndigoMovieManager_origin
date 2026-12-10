@@ -8,7 +8,6 @@ namespace IndigoMovieManager
         {
             public IReadOnlyList<MovieRecords> Items { get; init; }
             public int SearchCount { get; init; }
-            public string OverrideSortId { get; init; }
         }
 
         public static FilterResult Build(
@@ -40,29 +39,25 @@ namespace IndigoMovieManager
                 else if (searchText.StartsWith('{') && searchText.EndsWith('}'))
                 {
                     string inner = searchText[1..^1].Trim();
-                    string effectiveSortId = sortId;
+                    Func<MovieRecords, string> groupKey = null;
                     if (WhiteBrowserBraceSearch.TryApply(
                             source,
                             inner,
                             context,
                             out IReadOnlyList<MovieRecords> braceFiltered,
-                            out string overrideSortId))
+                            out Func<MovieRecords, string> braceGroupKey))
                     {
                         filterList = braceFiltered;
                         searchCount = filterList.Count();
-                        if (!string.IsNullOrEmpty(overrideSortId))
-                        {
-                            effectiveSortId = overrideSortId;
-                        }
+                        groupKey = braceGroupKey;
                     }
 
-                    filterList = SortDefinitions.Apply(effectiveSortId, filterList);
+                    filterList = SortDefinitions.Apply(sortId, filterList, groupKey);
                     List<MovieRecords> braceItems = [.. filterList];
                     return new FilterResult
                     {
                         Items = braceItems,
                         SearchCount = searchCount,
-                        OverrideSortId = effectiveSortId,
                     };
                 }
                 else

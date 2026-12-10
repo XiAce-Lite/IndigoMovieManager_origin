@@ -1077,7 +1077,7 @@
                                 Click="ReloadButton_Click"
                                 Content="更新"
                                 IsDefault="True"
-                                ToolTip="一覧を更新（検索・ソートを再適用）" />
+                                ToolTip="一覧を更新（検索・ソートを再適用）（F5）" />
                         </StackPanel>
 
                         <StackPanel
