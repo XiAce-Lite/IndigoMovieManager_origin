@@ -45,39 +45,68 @@ namespace IndigoMovieManager
             };
         }
 
-        public static IEnumerable<MovieRecords> Apply(string id, IEnumerable<MovieRecords> source)
+        /// <summary>
+        /// メモリ上で並べ替える。
+        /// <paramref name="groupKey"/> があるときは、そのキーで固めてからコンボのソートを第2キーにする。
+        /// </summary>
+        public static IEnumerable<MovieRecords> Apply(
+            string id,
+            IEnumerable<MovieRecords> source,
+            Func<MovieRecords, string> groupKey = null)
         {
+            IOrderedEnumerable<MovieRecords> grouped = groupKey == null
+                ? null
+                : source.OrderBy(x => groupKey(x) ?? "", StringComparer.OrdinalIgnoreCase);
+
             return id switch
             {
-                "0" => from x in source orderby x.Last_Date descending select x,
-                "1" => from x in source orderby x.Last_Date select x,
-                "2" => from x in source orderby x.File_Date descending select x,
-                "3" => from x in source orderby x.File_Date select x,
-                "6" => from x in source orderby x.Score descending select x,
-                "7" => from x in source orderby x.Score select x,
-                "8" => from x in source orderby x.View_Count descending select x,
-                "9" => from x in source orderby x.View_Count select x,
-                "10" => from x in source orderby x.Kana select x,
-                "11" => from x in source orderby x.Kana descending select x,
-                "12" => from x in source orderby x.Movie_Name select x,
-                "13" => from x in source orderby x.Movie_Name descending select x,
-                "14" => from x in source orderby x.Movie_Path select x,
-                "15" => from x in source orderby x.Movie_Path descending select x,
-                "16" => from x in source orderby x.Movie_Size descending select x,
-                "17" => from x in source orderby x.Movie_Size select x,
-                "18" => from x in source orderby x.Regist_Date descending select x,
-                "19" => from x in source orderby x.Regist_Date select x,
-                "20" => from x in source orderby x.Movie_Length descending select x,
-                "21" => from x in source orderby x.Movie_Length select x,
-                "22" => from x in source orderby x.Comment1 select x,
-                "23" => from x in source orderby x.Comment1 descending select x,
-                "24" => from x in source orderby x.Comment2 select x,
-                "25" => from x in source orderby x.Comment2 descending select x,
-                "26" => from x in source orderby x.Comment3 select x,
-                "27" => from x in source orderby x.Comment3 descending select x,
-                "28" => source.OrderBy(x => HashCode.Combine(RandomSeed, x.Movie_Id)),
-                _ => source,
+                "0" => Order(grouped, source, x => x.Last_Date, descending: true),
+                "1" => Order(grouped, source, x => x.Last_Date, descending: false),
+                "2" => Order(grouped, source, x => x.File_Date, descending: true),
+                "3" => Order(grouped, source, x => x.File_Date, descending: false),
+                "6" => Order(grouped, source, x => x.Score, descending: true),
+                "7" => Order(grouped, source, x => x.Score, descending: false),
+                "8" => Order(grouped, source, x => x.View_Count, descending: true),
+                "9" => Order(grouped, source, x => x.View_Count, descending: false),
+                "10" => Order(grouped, source, x => x.Kana, descending: false),
+                "11" => Order(grouped, source, x => x.Kana, descending: true),
+                "12" => Order(grouped, source, x => x.Movie_Name, descending: false),
+                "13" => Order(grouped, source, x => x.Movie_Name, descending: true),
+                "14" => Order(grouped, source, x => x.Movie_Path, descending: false),
+                "15" => Order(grouped, source, x => x.Movie_Path, descending: true),
+                "16" => Order(grouped, source, x => x.Movie_Size, descending: true),
+                "17" => Order(grouped, source, x => x.Movie_Size, descending: false),
+                "18" => Order(grouped, source, x => x.Regist_Date, descending: true),
+                "19" => Order(grouped, source, x => x.Regist_Date, descending: false),
+                "20" => Order(grouped, source, x => x.Movie_Length, descending: true),
+                "21" => Order(grouped, source, x => x.Movie_Length, descending: false),
+                "22" => Order(grouped, source, x => x.Comment1, descending: false),
+                "23" => Order(grouped, source, x => x.Comment1, descending: true),
+                "24" => Order(grouped, source, x => x.Comment2, descending: false),
+                "25" => Order(grouped, source, x => x.Comment2, descending: true),
+                "26" => Order(grouped, source, x => x.Comment3, descending: false),
+                "27" => Order(grouped, source, x => x.Comment3, descending: true),
+                "28" => Order(grouped, source, x => HashCode.Combine(RandomSeed, x.Movie_Id), descending: false),
+                _ => grouped ?? source,
             };
+        }
+
+        private static IEnumerable<MovieRecords> Order<TKey>(
+            IOrderedEnumerable<MovieRecords> grouped,
+            IEnumerable<MovieRecords> source,
+            Func<MovieRecords, TKey> keySelector,
+            bool descending)
+        {
+            if (grouped != null)
+            {
+                return descending
+                    ? grouped.ThenByDescending(keySelector)
+                    : grouped.ThenBy(keySelector);
+            }
+
+            return descending
+                ? source.OrderByDescending(keySelector)
+                : source.OrderBy(keySelector);
         }
     }
 }

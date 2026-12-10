@@ -15,6 +15,7 @@ namespace IndigoMovieManager.Services
         bool IsMovieListActive { get; }
         Task SearchByKeywordAsync(string keyword, bool addToHistory = true);
         void PlayMovie_Click(object sender, RoutedEventArgs e);
+        void OpenParentFolder();
         void DeleteBookmark(object sender, RoutedEventArgs e);
         void RefreshActiveList(SkinEngine engine);
         void RefreshExtDetail();

@@ -102,6 +102,7 @@ namespace IndigoMovieManager.UserControls
                 await Browser.EnsureCoreWebView2Async().ConfigureAwait(true);
                 CoreWebView2 core = Browser.CoreWebView2;
                 core.Settings.AreDevToolsEnabled = false;
+                core.Settings.AreBrowserAcceleratorKeysEnabled = false;
                 core.Settings.IsStatusBarEnabled = false;
                 // 二重購読の保険（万一の再入時にハンドラが複数登録されると play が多重発火する）。
                 core.WebMessageReceived -= Core_WebMessageReceived;
@@ -427,6 +428,13 @@ namespace IndigoMovieManager.UserControls
         private void Browser_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             Key key = SkinListIme.GetEffectiveKey(e);
+            if (key == Key.F12 && Keyboard.Modifiers == ModifierKeys.None)
+            {
+                MainWindowActionsHelper.GetActions(this)?.OpenParentFolder();
+                e.Handled = true;
+                return;
+            }
+
             if (key is not Key.Home and not Key.End)
             {
                 return;
@@ -516,6 +524,9 @@ namespace IndigoMovieManager.UserControls
                         RemoveTagRequested?.Invoke(
                             this,
                             (root.GetProperty("id").GetInt64(), root.GetProperty("tag").GetString()));
+                        break;
+                    case "openParentFolder":
+                        MainWindowActionsHelper.GetActions(this)?.OpenParentFolder();
                         break;
                 }
             }

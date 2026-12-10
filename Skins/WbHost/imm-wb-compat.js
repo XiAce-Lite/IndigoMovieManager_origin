@@ -364,6 +364,12 @@
         });
 
         document.addEventListener("keydown", event => {
+            if (event.key === "F12" && !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) {
+                event.preventDefault();
+                post({ type: "openParentFolder" });
+                return;
+            }
+
             if (navigateKey(event.key, event.ctrlKey)) {
                 event.preventDefault();
             }

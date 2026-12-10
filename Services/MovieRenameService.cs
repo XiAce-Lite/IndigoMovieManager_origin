@@ -4,6 +4,22 @@ namespace IndigoMovieManager.Services
 {
     internal static class MovieRenameService
     {
+        /// <summary>
+        /// 親フォルダは変えず、ファイル名（ボディ＋拡張子）だけ差し替えた新パスを返す。
+        /// フルパス文字列の Replace だと、親フォルダ名とボディが同じときに誤ってフォルダ側を置換する。
+        /// </summary>
+        public static string BuildRenamedMoviePath(string currentPath, string newBody, string newExtension)
+        {
+            string directory = Path.GetDirectoryName(currentPath);
+            string fileName = (newBody ?? "") + (newExtension ?? "");
+            if (string.IsNullOrEmpty(directory))
+            {
+                return fileName;
+            }
+
+            return Path.Combine(directory, fileName);
+        }
+
         public static void RenameThumbnailFiles(
             string thumbFolder,
             string dbName,

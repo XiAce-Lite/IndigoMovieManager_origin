@@ -16,7 +16,8 @@ public class MovieListFilterTests
     string artist = "",
     string comment1 = "",
     string comment2 = "",
-    string comment3 = "")
+    string comment3 = "",
+    string fileDate = "")
   {
     return new MovieRecords
     {
@@ -30,6 +31,7 @@ public class MovieListFilterTests
       Comment1 = comment1,
       Comment2 = comment2,
       Comment3 = comment3,
+      File_Date = fileDate,
       Tag = string.IsNullOrEmpty(tags)
         ? []
         : [.. tags.Split('\n', StringSplitOptions.RemoveEmptyEntries)],
@@ -268,7 +270,44 @@ public class MovieListFilterTests
 
     Assert.Equal(3, result.Items.Count);
     Assert.Equal(3, result.SearchCount);
-    Assert.Equal("12", result.OverrideSortId);
+  }
+
+  [Fact]
+  public void Build_NameDup_GroupsByNormalizedBody_ThenFileDateDescending()
+  {
+    var source = new[]
+    {
+      CreateRecord("abc-123.mp4", @"C:\abc-123.mp4", hash: "h1", fileDate: "2020-01-01 00:00:00"),
+      CreateRecord("xyz-777.mp4", @"C:\xyz-777.mp4", hash: "h2", fileDate: "2024-01-01 00:00:00"),
+      CreateRecord("abc-0123.mp4", @"C:\abc-0123.mp4", hash: "h3", fileDate: "2023-06-01 00:00:00"),
+      CreateRecord("xyz-0777.mp4", @"C:\xyz-0777.mp4", hash: "h4", fileDate: "2021-01-01 00:00:00"),
+      CreateRecord("unique-999.mp4", @"C:\unique-999.mp4", hash: "h5", fileDate: "2025-01-01 00:00:00"),
+    };
+
+    var result = MovieListFilter.Build(source, "{::namedup}", "2");
+
+    Assert.Equal(
+      ["abc-0123.mp4", "abc-123.mp4", "xyz-777.mp4", "xyz-0777.mp4"],
+      result.Items.Select(x => x.Movie_Name).ToArray());
+  }
+
+  [Fact]
+  public void Build_Duplication_GroupsByHash_ThenFileDateDescending()
+  {
+    var source = new[]
+    {
+      CreateRecord("older-a.mp4", @"C:\older-a.mp4", hash: "aaa", fileDate: "2020-01-01 00:00:00"),
+      CreateRecord("newer-b.mp4", @"C:\newer-b.mp4", hash: "bbb", fileDate: "2024-01-01 00:00:00"),
+      CreateRecord("newer-a.mp4", @"C:\newer-a.mp4", hash: "aaa", fileDate: "2023-06-01 00:00:00"),
+      CreateRecord("older-b.mp4", @"C:\older-b.mp4", hash: "bbb", fileDate: "2021-01-01 00:00:00"),
+      CreateRecord("unique.mp4", @"C:\unique.mp4", hash: "ccc", fileDate: "2025-01-01 00:00:00"),
+    };
+
+    var result = MovieListFilter.Build(source, "{::duplication}", "2");
+
+    Assert.Equal(
+      ["newer-a.mp4", "older-a.mp4", "newer-b.mp4", "older-b.mp4"],
+      result.Items.Select(x => x.Movie_Name).ToArray());
   }
 
   [Fact]
@@ -286,6 +325,22 @@ public class MovieListFilterTests
 
     Assert.Equal(2, result.Items.Count);
     Assert.All(result.Items, x => Assert.NotEqual("samehash", x.Hash));
+  }
+
+  [Fact]
+  public void Build_NameDup_KeepsWholeGroup_WhenHashCopiesMixWithNameVariant()
+  {
+    var source = new[]
+    {
+      CreateRecord("abc-123.mp4", @"C:\a\abc-123.mp4", hash: "copy"),
+      CreateRecord("abc-123.mp4", @"C:\b\abc-123.mp4", hash: "copy"),
+      CreateRecord("abc-123-u.mp4", @"C:\abc-123-u.mp4", hash: "variant"),
+    };
+
+    var result = MovieListFilter.Build(source, "{::namedup}", "2");
+
+    Assert.Equal(3, result.Items.Count);
+    Assert.Equal(3, result.SearchCount);
   }
 
   [Fact]

@@ -64,7 +64,7 @@ public class WhiteBrowserBraceSearchTests
     }
 
     [Fact]
-    public void TryApply_special_duplication_forces_size_sort()
+    public void TryApply_special_duplication_groups_by_hash()
     {
         var source = new[]
         {
@@ -78,11 +78,13 @@ public class WhiteBrowserBraceSearchTests
             "::duplication",
             new MovieListFilterContext(),
             out IReadOnlyList<MovieRecords> filtered,
-            out string overrideSortId);
+            out Func<MovieRecords, string> groupKey);
 
         Assert.True(applied);
         Assert.Equal(2, filtered.Count);
-        Assert.Equal("16", overrideSortId);
+        Assert.NotNull(groupKey);
+        Assert.Equal("dup", groupKey(filtered[0]));
+        Assert.Equal("dup", groupKey(filtered[1]));
     }
 
     [Fact]
@@ -101,11 +103,13 @@ public class WhiteBrowserBraceSearchTests
             "::namedup",
             new MovieListFilterContext(),
             out IReadOnlyList<MovieRecords> filtered,
-            out string overrideSortId);
+            out Func<MovieRecords, string> groupKey);
 
         Assert.True(applied);
         Assert.Equal(3, filtered.Count);
-        Assert.Equal("12", overrideSortId);
+        Assert.NotNull(groupKey);
+        Assert.Equal("abc-123", groupKey(filtered[0]));
+        Assert.All(filtered, x => Assert.Equal("abc-123", groupKey(x)));
     }
 
     [Fact]
@@ -129,6 +133,27 @@ public class WhiteBrowserBraceSearchTests
         Assert.True(applied);
         Assert.Equal(2, filtered.Count);
         Assert.DoesNotContain(filtered, x => x.Hash == "samehash");
+    }
+
+    [Fact]
+    public void TryApply_special_namedup_does_not_leave_singleton_when_hash_copies_exist()
+    {
+        var source = new[]
+        {
+            CreateRecord(1, "abc-123.mp4", @"C:\a\abc-123.mp4", hash: "copy"),
+            CreateRecord(2, "abc-123.mp4", @"C:\b\abc-123.mp4", hash: "copy"),
+            CreateRecord(3, "abc-123-u.mp4", @"C:\abc-123-u.mp4", hash: "variant"),
+        };
+
+        bool applied = WhiteBrowserBraceSearch.TryApply(
+            source,
+            "::namedup",
+            new MovieListFilterContext(),
+            out IReadOnlyList<MovieRecords> filtered,
+            out _);
+
+        Assert.True(applied);
+        Assert.Equal(3, filtered.Count);
     }
 
     [Theory]
@@ -210,7 +235,7 @@ public class WhiteBrowserBraceSearchTests
             "::namedupexact",
             new MovieListFilterContext(),
             out IReadOnlyList<MovieRecords> exactFiltered,
-            out string exactSortId);
+            out Func<MovieRecords, string> exactGroupKey);
 
         bool appliedFuzzy = WhiteBrowserBraceSearch.TryApply(
             source,
@@ -224,7 +249,8 @@ public class WhiteBrowserBraceSearchTests
         Assert.Equal(2, exactFiltered.Count);
         Assert.DoesNotContain(exactFiltered, x => x.Movie_Name.StartsWith("EFGH", StringComparison.OrdinalIgnoreCase));
         Assert.Equal(4, fuzzyFiltered.Count);
-        Assert.Equal("12", exactSortId);
+        Assert.NotNull(exactGroupKey);
+        Assert.All(exactFiltered, x => Assert.Equal("abc-123", exactGroupKey(x)));
     }
 
     [Fact]

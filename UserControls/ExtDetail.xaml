@@ -305,56 +305,103 @@
                     Visibility="{Binding Genre, Converter={StaticResource NullOrEmptyToVisibility}}" />
             </StackPanel>
 
-            <VirtualizingStackPanel
-                Margin="0,4,0,0"
-                Orientation="Horizontal"
-                VirtualizingPanel.IsVirtualizing="true"
-                VirtualizingPanel.VirtualizationMode="Recycling">
-                <TextBlock
-                    Padding="0"
-                    d:Text="99,99GB"
-                    FontSize="12"
-                    Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                    Text="{Binding Movie_Size, Converter={StaticResource FileSizeConverter}}" />
-                <TextBlock
-                    Padding="0"
-                    FontSize="12"
-                    Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                    Text=" / " />
-                <TextBlock
-                    Padding="0"
-                    d:Text="XX:XX:XX"
-                    FontSize="12"
-                    Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                    Text="{Binding Movie_Length}" />
+            <Border
+                Height="1"
+                Margin="0,4,0,6"
+                Background="{DynamicResource MaterialDesign.Brush.ForegroundLight}"
+                Opacity="0.35" />
 
-            </VirtualizingStackPanel>
+            <StackPanel Margin="0,0,0,2">
+                <WrapPanel Margin="0,1,0,2" Orientation="Horizontal">
+                    <StackPanel Margin="0,0,16,0" Orientation="Horizontal">
+                        <TextBlock
+                            Width="72"
+                            FontSize="12"
+                            Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                            Opacity="0.7"
+                            Text="視聴回数:" />
+                        <TextBlock
+                            d:Text="3 回"
+                            FontSize="12"
+                            Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                            Text="{Binding View_Count, StringFormat='{}{0} 回'}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,16,0" Orientation="Horizontal">
+                        <TextBlock
+                            Margin="0,0,4,0"
+                            FontSize="12"
+                            Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                            Opacity="0.7"
+                            Text="サイズ:" />
+                        <TextBlock
+                            d:Text="99.99 GB"
+                            FontSize="12"
+                            Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                            Text="{Binding Movie_Size, Converter={StaticResource FileSizeConverter}}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            Margin="0,0,4,0"
+                            FontSize="12"
+                            Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                            Opacity="0.7"
+                            Text="時間:" />
+                        <TextBlock
+                            d:Text="XX:XX:XX"
+                            FontSize="12"
+                            Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                            Text="{Binding Movie_Length}" />
+                    </StackPanel>
+                </WrapPanel>
 
-            <TextBlock
-                Margin="0,0,0,0"
-                Padding="0"
-                d:Text="MP4"
-                FontSize="12"
-                Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                Text="{Binding Container}" />
-            <TextBlock
-                Padding="0"
-                d:Text="1980x1024 xxx xxxx"
-                FontSize="12"
-                Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                Text="{Binding Video}" />
-            <TextBlock
-                Padding="0"
-                d:Text="aac"
-                FontSize="12"
-                Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                Text="{Binding Audio}" />
-            <TextBlock
-                Padding="0"
-                d:Text="2023/01/01 00:00:00"
-                FontSize="12"
-                Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
-                Text="{Binding File_Date}" />
+                <StackPanel Margin="0,1,0,2" Orientation="Horizontal">
+                    <TextBlock
+                        Width="72"
+                        FontSize="12"
+                        Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                        Opacity="0.7"
+                        Text="更新日時:" />
+                    <TextBlock
+                        d:Text="2023/01/01 00:00:00"
+                        FontSize="12"
+                        Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                        Text="{Binding File_Date}" />
+                </StackPanel>
+
+                <StackPanel Margin="0,1,0,2" Orientation="Horizontal">
+                    <TextBlock
+                        Width="72"
+                        FontSize="12"
+                        Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                        Opacity="0.7"
+                        Text="映像:" />
+                    <TextBlock
+                        MaxWidth="560"
+                        d:Text="1980x1024 xxx xxxx"
+                        FontSize="12"
+                        Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                        Text="{Binding Video}"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTip="{Binding Video}" />
+                </StackPanel>
+
+                <StackPanel Margin="0,1,0,2" Orientation="Horizontal">
+                    <TextBlock
+                        Width="72"
+                        FontSize="12"
+                        Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                        Opacity="0.7"
+                        Text="音声:" />
+                    <TextBlock
+                        MaxWidth="560"
+                        d:Text="aac"
+                        FontSize="12"
+                        Foreground="{DynamicResource MaterialDesign.Brush.Foreground}"
+                        Text="{Binding Audio}"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTip="{Binding Audio}" />
+                </StackPanel>
+            </StackPanel>
 
         </VirtualizingStackPanel>
     </Grid>

@@ -23,10 +23,10 @@ namespace IndigoMovieManager.Services
             string inner,
             MovieListFilterContext context,
             out IReadOnlyList<MovieRecords> filtered,
-            out string overrideSortId)
+            out Func<MovieRecords, string> groupKey)
         {
             filtered = source;
-            overrideSortId = null;
+            groupKey = null;
 
             if (string.IsNullOrWhiteSpace(inner))
             {
@@ -42,7 +42,7 @@ namespace IndigoMovieManager.Services
                     normalized[2..].Trim(),
                     context,
                     out filtered,
-                    out overrideSortId);
+                    out groupKey);
             }
 
             if (!IsSafeWhereClause(normalized))
@@ -67,10 +67,10 @@ namespace IndigoMovieManager.Services
             string command,
             MovieListFilterContext context,
             out IReadOnlyList<MovieRecords> filtered,
-            out string overrideSortId)
+            out Func<MovieRecords, string> groupKey)
         {
             filtered = source;
-            overrideSortId = null;
+            groupKey = null;
 
             switch (command.ToLowerInvariant())
             {
@@ -82,7 +82,7 @@ namespace IndigoMovieManager.Services
                         .Select(g => g.Key)];
 
                     filtered = [.. source.Where(x => dupHashes.Contains(x.Hash))];
-                    overrideSortId = "16";
+                    groupKey = static x => x.Hash ?? "";
                     return true;
 
                 case "namedup":
@@ -90,13 +90,17 @@ namespace IndigoMovieManager.Services
                 case "nameduplication":
                 case "nameduplications":
                     filtered = FilterNameDuplicates(source, exact: false);
-                    overrideSortId = "12";
+                    groupKey = static x => NormalizeDuplicateNameKey(
+                        ThumbnailMovieNaming.GetMovieBody(x),
+                        exact: false);
                     return true;
 
                 case "namedupexact":
                 case "namedupexacts":
                     filtered = FilterNameDuplicates(source, exact: true);
-                    overrideSortId = "12";
+                    groupKey = static x => NormalizeDuplicateNameKey(
+                        ThumbnailMovieNaming.GetMovieBody(x),
+                        exact: true);
                     return true;
 
                 case "nofile":
@@ -156,21 +160,33 @@ namespace IndigoMovieManager.Services
             IReadOnlyList<MovieRecords> source,
             bool exact)
         {
-            HashSet<string> duplicatedHashes = [.. source
-                .GroupBy(x => x.Hash)
-                .Where(g => !string.IsNullOrEmpty(g.Key) && g.Count() > 1)
-                .Select(g => g.Key)];
+            List<MovieRecords> result = [];
+            foreach (IGrouping<string, MovieRecords> group in source.GroupBy(x =>
+                NormalizeDuplicateNameKey(ThumbnailMovieNaming.GetMovieBody(x), exact)))
+            {
+                if (string.IsNullOrEmpty(group.Key))
+                {
+                    continue;
+                }
 
-            HashSet<string> dupBodies = [.. source
-                .Select(x => NormalizeDuplicateNameKey(ThumbnailMovieNaming.GetMovieBody(x), exact))
-                .Where(key => !string.IsNullOrEmpty(key))
-                .GroupBy(key => key)
-                .Where(g => g.Count() > 1)
-                .Select(g => g.Key)];
+                MovieRecords[] items = [.. group];
+                if (items.Length < 2)
+                {
+                    continue;
+                }
 
-            return [.. source.Where(x =>
-                dupBodies.Contains(NormalizeDuplicateNameKey(ThumbnailMovieNaming.GetMovieBody(x), exact))
-                && !duplicatedHashes.Contains(x.Hash ?? ""))];
+                // 同一ハッシュだけのグループは実体コピーなので {::duplication} に任せる。
+                // ハッシュが複数あるグループからコピー行だけ除くと 1 件残りになるので、グループごと残す。
+                HashSet<string> hashes = [.. items.Select(x => x.Hash ?? "")];
+                if (hashes.Count == 1 && !string.IsNullOrEmpty(items[0].Hash))
+                {
+                    continue;
+                }
+
+                result.AddRange(items);
+            }
+
+            return result;
         }
 
         /// <summary>

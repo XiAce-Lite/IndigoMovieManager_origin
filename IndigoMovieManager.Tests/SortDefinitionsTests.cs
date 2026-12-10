@@ -17,6 +17,24 @@ public class SortDefinitionsTests
     }
 
     [Fact]
+    public void Apply_WithGroupKey_GroupsFirstThenComboSort()
+    {
+        var records = new[]
+        {
+            new MovieRecords { Movie_Name = "b-old.mp4", Hash = "bbb", File_Date = "2020-01-01 00:00:00" },
+            new MovieRecords { Movie_Name = "a-old.mp4", Hash = "aaa", File_Date = "2021-01-01 00:00:00" },
+            new MovieRecords { Movie_Name = "a-new.mp4", Hash = "aaa", File_Date = "2024-01-01 00:00:00" },
+            new MovieRecords { Movie_Name = "b-new.mp4", Hash = "bbb", File_Date = "2023-01-01 00:00:00" },
+        };
+
+        var sorted = SortDefinitions.Apply("2", records, x => x.Hash)
+            .Select(x => x.Movie_Name)
+            .ToArray();
+
+        Assert.Equal(["a-new.mp4", "a-old.mp4", "b-new.mp4", "b-old.mp4"], sorted);
+    }
+
+    [Fact]
     public void Apply_SortsByMovieNameAscending()
     {
         var records = new[]
