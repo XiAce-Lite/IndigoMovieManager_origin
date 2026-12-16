@@ -385,10 +385,18 @@ namespace IndigoMovieManager
                 return;
             }
 
-            DragDrop.DoDragDrop(
-                button,
-                new DataObject(WpfSkinDesignSession.PaletteDataFormat, kind),
-                DragDropEffects.Copy);
+            WpfSkinDesignSession.DraggingPaletteKind = kind;
+            try
+            {
+                DragDrop.DoDragDrop(
+                    button,
+                    new DataObject(WpfSkinDesignSession.PaletteDataFormat, kind),
+                    DragDropEffects.Copy);
+            }
+            finally
+            {
+                WpfSkinDesignSession.DraggingPaletteKind = null;
+            }
         }
 
         private void LayoutTree_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -410,11 +418,20 @@ namespace IndigoMovieManager
                 return;
             }
 
-            DragDrop.DoDragDrop(
-                LayoutTree,
-                new DataObject(WpfSkinDesignSession.TreeNodeDataFormat, _treeDragSource),
-                DragDropEffects.Move);
-            _treeDragSource = null;
+            WpfSkinLayoutTreeNode dragged = _treeDragSource;
+            WpfSkinDesignSession.DraggingTreeNode = dragged;
+            try
+            {
+                DragDrop.DoDragDrop(
+                    LayoutTree,
+                    new DataObject(WpfSkinDesignSession.TreeNodeDataFormat, dragged),
+                    DragDropEffects.Move);
+            }
+            finally
+            {
+                WpfSkinDesignSession.DraggingTreeNode = null;
+                _treeDragSource = null;
+            }
         }
 
         private void LayoutTree_DragOver(object sender, DragEventArgs e)
@@ -613,9 +630,14 @@ namespace IndigoMovieManager
 
         private bool TryGetDraggedLayoutNode(DragEventArgs e, out WpfSkinLayoutTreeNode node)
         {
-            node = null;
+            node = WpfSkinDesignSession.DraggingTreeNode;
+            if (node != null)
+            {
+                return true;
+            }
+
             if (e.Data.GetDataPresent(WpfSkinDesignSession.TreeNodeDataFormat)
-                && e.Data.GetData(WpfSkinDesignSession.TreeNodeDataFormat) is WpfSkinLayoutTreeNode treeNode)
+                && TryGetDataObject(e.Data, WpfSkinDesignSession.TreeNodeDataFormat) is WpfSkinLayoutTreeNode treeNode)
             {
                 node = treeNode;
                 return true;
@@ -624,13 +646,13 @@ namespace IndigoMovieManager
             WpfSkinNode previewModel = WpfSkinDesignSession.DraggingPreviewNode;
             if (previewModel == null
                 && e.Data.GetDataPresent(WpfSkinDesignSession.PreviewNodeDataFormat, false)
-                && e.Data.GetData(WpfSkinDesignSession.PreviewNodeDataFormat, false) is WpfSkinNode fromData)
+                && TryGetDataObject(e.Data, WpfSkinDesignSession.PreviewNodeDataFormat, autoConvert: false) is WpfSkinNode fromData)
             {
                 previewModel = fromData;
             }
             else if (previewModel == null
                 && e.Data.GetDataPresent(WpfSkinDesignSession.PreviewNodeDataFormat)
-                && e.Data.GetData(WpfSkinDesignSession.PreviewNodeDataFormat) is WpfSkinNode fromDataAuto)
+                && TryGetDataObject(e.Data, WpfSkinDesignSession.PreviewNodeDataFormat) is WpfSkinNode fromDataAuto)
             {
                 previewModel = fromDataAuto;
             }
@@ -642,6 +664,27 @@ namespace IndigoMovieManager
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// DataObject.GetData は .NET 10 でカスタム型が壊れうるため、失敗時は null。
+        /// </summary>
+        private static object TryGetDataObject(IDataObject data, string format, bool autoConvert = true)
+        {
+            if (data == null || string.IsNullOrEmpty(format))
+            {
+                return null;
+            }
+
+            try
+            {
+                object raw = autoConvert ? data.GetData(format) : data.GetData(format, false);
+                return raw is System.Exception ? null : raw;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private static bool IsCopyDropData(DragEventArgs e) =>
@@ -661,8 +704,8 @@ namespace IndigoMovieManager
                 }
             }
 
-            object raw = e.Data.GetData(WpfSkinDesignSession.FieldPaletteDataFormat, false)
-                ?? e.Data.GetData(WpfSkinDesignSession.FieldPaletteDataFormat);
+            object raw = TryGetDataObject(e.Data, WpfSkinDesignSession.FieldPaletteDataFormat, autoConvert: false)
+                ?? TryGetDataObject(e.Data, WpfSkinDesignSession.FieldPaletteDataFormat);
             fieldId = raw as string ?? raw?.ToString();
             return !string.IsNullOrWhiteSpace(fieldId);
         }
@@ -900,9 +943,19 @@ namespace IndigoMovieManager
                 return true;
             }
 
-            if (e.Data.GetDataPresent(WpfSkinDesignSession.PaletteDataFormat))
+            if (e.Data.GetDataPresent(WpfSkinDesignSession.PaletteDataFormat)
+                || WpfSkinDesignSession.DraggingPaletteKind.HasValue)
             {
-                if (e.Data.GetData(WpfSkinDesignSession.PaletteDataFormat) is not WpfSkinNodeKind kind)
+                WpfSkinNodeKind kind;
+                if (WpfSkinDesignSession.DraggingPaletteKind.HasValue)
+                {
+                    kind = WpfSkinDesignSession.DraggingPaletteKind.Value;
+                }
+                else if (TryGetDataObject(e.Data, WpfSkinDesignSession.PaletteDataFormat) is WpfSkinNodeKind fromData)
+                {
+                    kind = fromData;
+                }
+                else
                 {
                     return false;
                 }
@@ -927,16 +980,27 @@ namespace IndigoMovieManager
                 return true;
             }
 
-            WpfSkinLayoutTreeNode dragged = null;
-            if (e.Data.GetDataPresent(WpfSkinDesignSession.TreeNodeDataFormat)
-                && e.Data.GetData(WpfSkinDesignSession.TreeNodeDataFormat) is WpfSkinLayoutTreeNode treeDragged)
+            WpfSkinLayoutTreeNode dragged = WpfSkinDesignSession.DraggingTreeNode;
+            if (dragged == null
+                && e.Data.GetDataPresent(WpfSkinDesignSession.TreeNodeDataFormat)
+                && TryGetDataObject(e.Data, WpfSkinDesignSession.TreeNodeDataFormat) is WpfSkinLayoutTreeNode treeDragged)
             {
                 dragged = treeDragged;
             }
-            else if (e.Data.GetDataPresent(WpfSkinDesignSession.PreviewNodeDataFormat)
-                && e.Data.GetData(WpfSkinDesignSession.PreviewNodeDataFormat) is WpfSkinNode previewModel)
+            else if (dragged == null)
             {
-                dragged = FindTreeNode(previewModel);
+                WpfSkinNode previewModel = WpfSkinDesignSession.DraggingPreviewNode;
+                if (previewModel == null
+                    && e.Data.GetDataPresent(WpfSkinDesignSession.PreviewNodeDataFormat)
+                    && TryGetDataObject(e.Data, WpfSkinDesignSession.PreviewNodeDataFormat) is WpfSkinNode fromPreview)
+                {
+                    previewModel = fromPreview;
+                }
+
+                if (previewModel != null)
+                {
+                    dragged = FindTreeNode(previewModel);
+                }
             }
 
             if (dragged?.Parent?.Model?.Children == null

@@ -44,7 +44,7 @@ namespace IndigoMovieManager.Thumbnail
                 "-frames:v",
                 "1",
                 "-pix_fmt",
-                "yuv420p",
+                "rgb24",
                 "-q:v",
                 "2",
                 tempFile,
