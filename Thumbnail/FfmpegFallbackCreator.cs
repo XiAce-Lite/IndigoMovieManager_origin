@@ -296,8 +296,9 @@ namespace IndigoMovieManager.Thumbnail
             args.Add(inputPath);
             args.Add("-frames:v");
             args.Add("1");
+            // yuv420p は奇数の幅/高さを偶数へ丸めるため、パネル寸法を厳密に保つ rgb24 を使う
             args.Add("-pix_fmt");
-            args.Add("yuv420p");
+            args.Add("rgb24");
             args.Add("-q:v");
             args.Add(jpegQuality.ToString(CultureInfo.InvariantCulture));
             args.Add("-vf");

@@ -4,7 +4,7 @@
 
 ## 概要
 
-- **スタック**: .NET 8 / WPF / x64 Release
+- **スタック**: .NET 10 / WPF / x64 Release
 - **目的**: WhiteBrowser の SQLite 管理ファイル（`.wb` 等）とサムネイル資産をなるべくそのまま利用しつつ、モダンな UI で動画ライブラリを管理する
 - **互換方針**: WhiteBrowser **完全互換は保証しない**。検索構文・スキン・ホスト API の一部は簡略化または未接続
 
@@ -137,7 +137,7 @@ ThumbnailQueueScheduler
 dotnet build -c Release -p:Platform=x64
 ```
 
-出力: `bin\x64\Release\net8.0-windows`
+出力: `bin\x64\Release\net10.0-windows`
 
 - `IndigoMovieManager.exe` は単一 Exe 寄りの構成
 - 不要な多言語 satellite は `ja` のみ
@@ -155,9 +155,9 @@ dotnet build -c Release -p:Platform=x64
 dotnet publish IndigoMovieManager.csproj -c Release -p:Platform=x64 -p:StandardDistributionPublish=true
 ```
 
-出力: `bin\x64\Release\net8.0-windows\publish`
+出力: `bin\x64\Release\net10.0-windows\publish`
 
-- Framework 依存 SingleFile（Zip 内は主に exe・`Images\`・config）
+- SelfContained SingleFile（Zip 内は主に exe・`Images\`・config。.NET ランタイム同梱）
 - `sinku` / `ffmpeg` は同梱しない
 
 ## テストと CI

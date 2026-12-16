@@ -43,6 +43,12 @@ namespace IndigoMovieManager.Services.WpfSkin.Design
         /// <summary>プレビューからのドラッグ中ノード（DataObject 参照切れの保険）。</summary>
         public static WpfSkinNode DraggingPreviewNode { get; private set; }
 
+        /// <summary>レイアウトツリーからのドラッグ中ノード（BinaryFormatter 非依存の保険）。</summary>
+        public static WpfSkinLayoutTreeNode DraggingTreeNode { get; set; }
+
+        /// <summary>パレットからのドラッグ中ノード種別（enum の DataObject 保険）。</summary>
+        public static WpfSkinNodeKind? DraggingPaletteKind { get; set; }
+
         /// <summary>ノード移動ドラッグ中の挿入位置ヒント（null=非表示）。</summary>
         public static bool? InsertAfterHint { get; set; }
 

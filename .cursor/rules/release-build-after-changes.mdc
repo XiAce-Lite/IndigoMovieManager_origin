@@ -13,7 +13,7 @@ alwaysApply: true
 taskkill /IM IndigoMovieManager.exe /F 2>$null; dotnet build IndigoMovieManager.csproj -p:Platform=x64 -c Release
 ```
 
-出力先: `D:\Documents\GitHub\IndigoMovieManager_origin\bin\x64\Release\net8.0-windows`
+出力先: `D:\Documents\GitHub\IndigoMovieManager_origin\bin\x64\Release\net10.0-windows`
 
 - Debug ビルドだけでは不十分。ユーザーは上記 Release 出力を直接起動して確認する。
 - テスト実行と併用してよいが、ビルド自体は省略しない。

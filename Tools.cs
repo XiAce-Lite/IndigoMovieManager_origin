@@ -118,7 +118,7 @@ namespace IndigoMovieManager
                     //最終4バイトのチェックをまず。
                     src.Seek(-4, SeekOrigin.End);
                     byte[] lastBuf = new byte[4];
-                    src.Read(lastBuf, 0, 4);
+                    src.ReadExactly(lastBuf, 0, 4);
                     if (BitConverter.ToString(lastBuf) == "2D-4D-54-53") {
                         return;
                     }
@@ -126,7 +126,7 @@ namespace IndigoMovieManager
                     //後ろ60バイトを読み込み。この中に各種情報あり。全然普通のJpgでも動いちゃうけど。
                     src.Seek(-60, SeekOrigin.End);
                     byte[] settingBuf = new byte[60];
-                    src.Read(settingBuf, 0, 60);
+                    src.ReadExactly(settingBuf, 0, 60);
 
                     var tempCount = BitConverter.ToUInt16(settingBuf[0..3], 0);
 
@@ -174,7 +174,7 @@ namespace IndigoMovieManager
 
                                         byte[] bufInf = new byte[4];
                                         //4バイト読み込み
-                                        src.Read(bufInf, 0, 4);
+                                        src.ReadExactly(bufInf, 0, 4);
                                         if (BitConverter.ToString(bufInf) == "2D-4D-54-53")
                                         {
                                             return;
@@ -189,7 +189,7 @@ namespace IndigoMovieManager
                                         //2つ目以降。2D4Dが出てきたら、処理終了。
                                         while (true)
                                         {
-                                            src.Read(bufInf, 0, 4);
+                                            src.ReadExactly(bufInf, 0, 4);
                                             if (BitConverter.ToString(bufInf) == "2D-4D-54-53")
                                             {
                                                 break;

@@ -37,7 +37,7 @@ WhiteBrowser 互換を目指した、Windows 向けの動画管理ツールで�
 ## 動作環境
 
 - Windows 10 以降（x64）
-- [.NET 8 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/8.0)（ソースからビルドして実行する場合）
+- [.NET 10 Desktop Runtime x64](https://dotnet.microsoft.com/download/dotnet/10.0)（ソースからビルドして実行する場合）
 - 配布版（GitHub Releases）を使う場合はランタイムの別途インストールは不要なことが多いです
 
 Linux / macOS では動作しません。
